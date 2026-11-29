@@ -23,11 +23,15 @@
 
 | 包 | 大小 | 内容 |
 |---|---|---|
-| [`claude-ceremony-1.0.0-bundle.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/claude-ceremony-1.0.0-bundle.zip) | 78 MB | **两个都装**，双击一个 `安装.cmd` 搞定（推荐） |
-| [`ClaudeCeremony-1.0.0.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/ClaudeCeremony-1.0.0.zip) | 51 MB | 只要开机仪式动画 |
-| [`ClaudeWorkMusic-1.0.0.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/ClaudeWorkMusic-1.0.0.zip) | 27 MB | 只要工作背景音乐 |
+| [`claude-ceremony-1.1.0-bundle.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/claude-ceremony-1.1.0-bundle.zip) | 78 MB | **两个都装**，双击一个 `安装.cmd` 搞定（推荐） |
+| [`ClaudeCeremony-1.1.0.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/ClaudeCeremony-1.1.0.zip) | 51 MB | 只要开机仪式动画 |
+| [`ClaudeWorkMusic-1.1.0.zip`](https://github.com/huakebest/claude-ceremony/releases/latest/download/ClaudeWorkMusic-1.1.0.zip) | 27 MB | 只要工作背景音乐 |
 
 双击 `安装.cmd` 时如果弹出「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」；那不是病毒提示，是没签名的新下载文件都会有的提示。
+
+> **v1.1.0**：分发的 `intro.mp4` 已换回上游原件（授权要求不能改后再发布），
+> 降噪改由 `tools/denoise_video.py` 提供，使用者在本机处理自己的副本；
+> `work-music/` 与上游重复的代码已重写；许可结构调整为「`ceremony/` GPL-3.0，`work-music/` 与 `tools/` MIT」。
 装到 `%LOCALAPPDATA%\Programs\`，自启项写在当前用户注册表，卸载运行包里的 `卸载.cmd`，一切都在用户目录内。
 
 ## 它们怎么配合
