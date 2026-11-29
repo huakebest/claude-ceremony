@@ -3,8 +3,11 @@
 // 不修改 Claude 的任何文件。用系统自带的 .NET Framework 4.x 编译器编译（C# 5 语法），不需要装任何 SDK。
 //
 // Copyright (C) 2026 wynneceles
-// 本程序以 GNU GPL v3 发布，见仓库根目录 LICENSE。
+// 本程序以 GNU GPL v3 发布，见本目录的 LICENSE 文件。
 // This program is free software under the GNU General Public License v3.
+//
+// Modified by huakebest, 2026-11: 任务栏自动隐藏修复、独立 BGM 音轨、
+// 与工作音乐的联动。改动清单见 CHANGES.md。
 
 using System;
 using System.Collections.Generic;

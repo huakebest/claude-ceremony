@@ -1,3 +1,5 @@
+// MIT License — Copyright (c) 2026 huakebest
+// 本目录的代码为独立实现，不含上游 GPL-3.0 代码。
 // ClaudeBgm —— 工作背景音乐小工具（托盘常驻）
 // 播放 assets\loop.wav（5:25.6 无缝循环），规则自动开关，手动优先。
 // 编译：C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /out:ClaudeBgm.exe
@@ -27,18 +29,25 @@ namespace ClaudeBgm
 
     public static class Log
     {
-        public static string FilePath = Path.Combine(BaseDir.Path, "_data", "log.txt");
-        static readonly object Lock = new object();
+        // 日志写在 exe 同级的 _data\log.txt，超过 2 MB 就轮转一次（删掉旧文件，从头写）
+        const long MaxBytes = 2 * 1024 * 1024;
+        static readonly object Gate = new object();
+
+        public static string FilePath { get { return BaseDir.Of(@"_data\log.txt"); } }
+
         public static void W(string msg)
         {
             try
             {
-                lock (Lock)
+                lock (Gate)
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                    string dir = System.IO.Path.GetDirectoryName(FilePath);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                     var fi = new FileInfo(FilePath);
-                    if (fi.Exists && fi.Length > 2 * 1024 * 1024) fi.Delete();
-                    File.AppendAllText(FilePath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + msg + "\r\n", Encoding.UTF8);
+                    if (fi.Exists && fi.Length > MaxBytes) fi.Delete();
+                    File.AppendAllText(FilePath,
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + msg + Environment.NewLine,
+                        Encoding.UTF8);
                 }
             }
             catch { }
@@ -51,7 +60,7 @@ namespace ClaudeBgm
         public static string Of(string rel) { return System.IO.Path.Combine(Path, rel); }
     }
 
-    // ───────────────────────── 设置 ─────────────────────────
+    // ───────────────────────── 设置（读写 _data\config.json）─────────────────────────
 
     public class Config
     {
@@ -66,51 +75,82 @@ namespace ClaudeBgm
 
         public static string FilePath { get { return BaseDir.Of(@"_data\config.json"); } }
 
+        // 从反序列化出来的字典里取值，取不到或类型不对就用默认值
         static double D(Dictionary<string, object> d, string k, double def)
         {
-            object v; if (d.TryGetValue(k, out v) && v != null) { try { return Convert.ToDouble(v, CultureInfo.InvariantCulture); } catch { } }
+            object v;
+            if (d.TryGetValue(k, out v) && v != null)
+            {
+                double r;
+                if (double.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture),
+                                   NumberStyles.Any, CultureInfo.InvariantCulture, out r)) return r;
+            }
             return def;
         }
+
         static bool B(Dictionary<string, object> d, string k, bool def)
         {
-            object v; if (d.TryGetValue(k, out v) && v is bool) return (bool)v;
+            object v;
+            if (d.TryGetValue(k, out v) && v != null)
+            {
+                if (v is bool) return (bool)v;
+                string s = Convert.ToString(v);
+                bool r;
+                if (bool.TryParse(s, out r)) return r;
+            }
             return def;
         }
+
         static string S(Dictionary<string, object> d, string k, string def)
         {
-            object v; if (d.TryGetValue(k, out v) && v != null) { var s = Convert.ToString(v); if (s.Length > 0) return s; }
+            object v;
+            if (d.TryGetValue(k, out v) && v != null)
+            {
+                string s = Convert.ToString(v);
+                if (!string.IsNullOrEmpty(s)) return s;
+            }
             return def;
         }
 
         public static Config Load()
         {
             var c = new Config();
-            try
+            Dictionary<string, object> raw = ReadConfigFile();
+            if (raw != null)
             {
-                if (File.Exists(FilePath))
-                {
-                    var d = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
-                    if (d != null)
-                    {
-                        c.Mode = S(d, "mode", c.Mode);
-                        c.Volume = D(d, "volume", c.Volume);
-                        c.Duck = D(d, "duck", c.Duck);
-                        c.IdleMinutes = (int)D(d, "idleMinutes", c.IdleMinutes);
-                        c.HoursEnabled = B(d, "hoursEnabled", c.HoursEnabled);
-                        c.StartTime = S(d, "startTime", c.StartTime);
-                        c.EndTime = S(d, "endTime", c.EndTime);
-                        c.AutoStart = B(d, "autoStart", c.AutoStart);
-                    }
-                }
+                c.Mode = S(raw, "mode", c.Mode);
+                c.Volume = D(raw, "volume", c.Volume);
+                c.Duck = D(raw, "duck", c.Duck);
+                c.IdleMinutes = (int)D(raw, "idleMinutes", c.IdleMinutes);
+                c.HoursEnabled = B(raw, "hoursEnabled", c.HoursEnabled);
+                c.StartTime = S(raw, "startTime", c.StartTime);
+                c.EndTime = S(raw, "endTime", c.EndTime);
+                c.AutoStart = B(raw, "autoStart", c.AutoStart);
             }
-            catch (Exception e) { Log.W("设置文件读不了，用默认值：" + e.Message); }
-            c.Save();
+            c.Save();   // 落盘一次，把新增的字段补齐
             return c;
         }
 
+        // 读 _data\config.json；文件不存在或坏了就返回 null，调用方用默认值
+        static Dictionary<string, object> ReadConfigFile()
+        {
+            try
+            {
+                if (!File.Exists(FilePath)) return null;
+                string text = File.ReadAllText(FilePath, Encoding.UTF8);
+                return new JavaScriptSerializer().DeserializeObject(text) as Dictionary<string, object>;
+            }
+            catch (Exception e)
+            {
+                Log.W("配置读取失败，改用默认值：" + e.Message);
+                return null;
+            }
+        }
+
+        // 写 JSON 用的小工具：数字固定三位小数、布尔字面量、字符串转义
         static string N(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
         static string L(bool v) { return v ? "true" : "false"; }
-        static string Q(string v) { return new JavaScriptSerializer().Serialize(v); }
+        static string Q(string v) { return new JavaScriptSerializer().Serialize(v ?? ""); }
 
         public void Save()
         {
@@ -129,11 +169,11 @@ namespace ClaudeBgm
                 sb.Append("  \"autoStart\" : " + L(AutoStart) + "\n}\n");
                 File.WriteAllText(FilePath, sb.ToString(), new UTF8Encoding(false));
             }
-            catch (Exception e) { Log.W("设置文件写不了：" + e.Message); }
+            catch (Exception e) { Log.W("配置保存失败：" + e.Message); }
         }
     }
 
-    // ───────────────────────── Win32 ─────────────────────────
+    // ───────────────────────── Win32 封装（前台窗口 / 键鼠空闲）─────────────────────────
 
     public static class Native
     {

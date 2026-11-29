@@ -10,3 +10,6 @@ node_modules/
 
 # 本地构建与打包产物（发布包走 GitHub Releases）
 dist/
+
+# 本地拉取的上游原件与比对用文件
+_up/

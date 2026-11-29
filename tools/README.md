@@ -1,6 +1,8 @@
-# tools —— 做这两个音频用到的脚本
+# tools —— 做这些音频用到的脚本
 
 只依赖 numpy，全是命令行小工具。仓库里的 `bgm.m4a` 和 `loop.wav` 就是用它们做出来的。
+
+`denoise_video.py` 还需要 PATH 里有 `ffmpeg` / `ffprobe`。
 
 ## make_loop.py —— 裁无缝循环体
 
@@ -37,3 +39,25 @@ python denoise.py in.wav out.wav --start 0.9 --end 2.55 --fmin 1800 --alpha 2.5 
 
 判断该不该用它：把一段音频按 100 ms 扫各频段能量，如果某段 2–12 kHz 的电平**纹丝不动**、
 而中频在剧烈起伏，那就是噪声床，不是音乐。
+
+## denoise_video.py —— 开屏视频音轨处理（**素材本身不改，在自己机器上跑**）
+
+`ceremony/assets/intro.mp4` 按 CC BY-NC-ND 4.0 授权，不能修改后再发布，
+所以**仓库和 Releases 里分发的都是上游原件**。想要「开头不沙」的效果，
+下载原件后自己跑这个脚本，生成一份自己用的副本：
+
+```bash
+# 静音开头 0.9 秒 + 0.9~2.55 秒稳态噪声门控
+python denoise_video.py intro.mp4 intro-clean.mp4     --mute 0.9 --fade 0.05 --start 0.9 --end 2.55 --fmin 1800 --alpha 2.5
+```
+
+然后把 `intro-clean.mp4` 换到安装目录的 `assets\` 里（同名覆盖）。
+
+它做的事：
+
+1. `ffmpeg` 把音轨拆成 WAV
+2. 前 `--mute` 秒换成静音，原音轨按 `--fade` 秒淡入接回
+3. `[--start, --end)` 区段调用 `denoise.py` 做稳态噪声门控
+4. 视频流 `-c:v copy` 原样搬回，不重新编码（实测 video stream md5 与原件完全相同）
+
+只想降噪、不想静音开头，就省掉 `--mute` 参数。

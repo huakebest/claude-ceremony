@@ -4,12 +4,17 @@
 
 | 目录 | 是什么 |
 |---|---|
-| [`ceremony/`](ceremony/) | **开机仪式**：开屏动画的 Windows 改版 ——**独立 BGM 音轨**（开屏结束后继续放到曲末）、音效开头静音 + 降噪、任务栏自动隐藏修复 |
+| [`ceremony/`](ceremony/) | **开机仪式**：开屏动画的 Windows 改版 ——**独立 BGM 音轨**（开屏结束后继续放到曲末）、任务栏自动隐藏修复、降噪脚本（素材本身不改） |
 | [`work-music/`](work-music/) | **工作音乐**：托盘常驻的背景音乐播放器 ——5:25 无缝循环，跟随 Claude 进程 / 键鼠空闲 / 锁屏自动开关 |
 | [`tools/`](tools/) | 做音频用的脚本：裁无缝循环体、前视限幅、稳态噪声门控 |
 
 两个程序都是纯 C#，用 Windows 自带的 .NET Framework 编译器编译，**不需要装 SDK，没有任何第三方依赖**。
 开屏动画**不修改 Claude 本体**，是个独立浮层；不想要了随时卸载。
+
+> **许可**：`ceremony/` 衍生自上游 [wynneceles/ai-boot-animations](https://github.com/wynneceles/ai-boot-animations)，
+> 按 GPL-3.0 发布（根目录 `LICENSE`）；`work-music/` 与 `tools/` 是独立实现，按 MIT 发布（各自目录内有 `LICENSE`）。
+> 动画素材按 CC BY-NC-ND 4.0 使用，**仓库里分发的 `intro.mp4` / `loop.mp4` 与上游原件逐字节一致**。
+> 详见 [NOTICE.md](NOTICE.md)。
 
 ## 下载（不用自己编译）
 

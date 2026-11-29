@@ -1,3 +1,5 @@
+// MIT License — Copyright (c) 2026 huakebest
+// 本目录的代码为独立实现，不含上游 GPL-3.0 代码。
 // ClaudeBgm 主程序：托盘、规则引擎、设置窗口
 using System;
 using System.Globalization;
@@ -272,7 +274,7 @@ namespace ClaudeBgm
         }
     }
 
-    // ───────────────────────── 设置窗口 ─────────────────────────
+    // ───────────────────────── 设置窗口（音量/模式/时段/自启）─────────────────────────
 
     public class SettingsWindow : Window
     {
@@ -396,20 +398,33 @@ namespace ClaudeBgm
                 return 0;
             }
 
-            AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e) { Log.W("崩溃：" + e.ExceptionObject); };
+            // 兜底：任何没接住的异常都写进日志，别让托盘程序静默死掉
+            AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e)
+            {
+                Log.W("未捕获异常：" + e.ExceptionObject);
+            };
             var app = new App();
-            app.DispatcherUnhandledException += delegate (object s, DispatcherUnhandledExceptionEventArgs e) { Log.W("出错：" + e.Exception); e.Handled = true; };
+            app.DispatcherUnhandledException += delegate (object s, DispatcherUnhandledExceptionEventArgs e)
+            {
+                Log.W("界面线程异常：" + e.Exception);
+                e.Handled = true;   // 吞掉，别弹框打断正在放的音乐
+            };
 
             if (Array.IndexOf(args, "--settings") >= 0) app.Dispatcher.BeginInvoke(new Action(delegate { app.OpenSettings(); }));
 
+            // 再开一次这个 exe = 通知已经在跑的那个弹设置窗口（用命名事件跨进程通信）
             var th = new Thread(delegate ()
             {
-                while (true) { showEvent.WaitOne(); app.Dispatcher.BeginInvoke(new Action(delegate { app.OpenSettings(); })); }
+                while (true)
+                {
+                    showEvent.WaitOne();
+                    app.Dispatcher.BeginInvoke(new Action(delegate { app.OpenSettings(); }));
+                }
             }) { IsBackground = true };
             th.Start();
 
             int code = app.Run();
-            GC.KeepAlive(mutex);
+            GC.KeepAlive(mutex);   // 保持互斥量存活到退出，否则会被 GC 提前释放
             return code;
         }
     }
